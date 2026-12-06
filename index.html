@@ -1,0 +1,2922 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Apple 智能销售楼面功能演示</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --card: #ffffff;
+      --text: #1d1d1f;
+      --subtext: #6e6e73;
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --border: #e5e5ea;
+      --success: #28cd41;
+      --ai-gradient: linear-gradient(135deg, #ff6b6b, #c084fc, #60a5fa, #fbbf24);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 顶部导航 */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 16px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #166534;
+      background: #dcfce7;
+      padding: 4px 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--success);
+      border-radius: 50%;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.9); }
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 36px 20px 72px;
+    }
+
+    /* Hero 区域 */
+    .hero {
+      background: linear-gradient(135deg, #1d1d1f 0%, #2c2c2e 100%);
+      color: #ffffff;
+      border-radius: 24px;
+      padding: 42px 36px;
+      margin-bottom: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      width: fit-content;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .hero h1 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    .hero p {
+      color: #a1a1a6;
+      max-width: 640px;
+      font-size: 15px;
+    }
+
+    /* 课程模块网格 */
+    .section-title {
+      font-size: 21px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+      margin-bottom: 36px;
+    }
+
+    /* 网格占位槽 */
+    .card-slot {
+      height: 224px;
+      position: relative;
+    }
+
+    /* 变暗背景遮罩（72%） */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 900;
+    }
+
+    .backdrop.is-active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* 3D 翻转卡片舞台（两段式透视翻转，100% 兼容 iOS 文件 App 快速预览） */
+    .card-scene {
+      width: 100%;
+      height: 100%;
+    }
+
+    .card-flipper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      background: var(--card);
+      border-radius: 20px;
+      padding: 22px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
+      transition: box-shadow 0.35s ease, border-radius 0.35s ease, padding 0.35s ease, transform 0.24s ease-in-out;
+      overflow: hidden;
+    }
+
+    .card-scene:not(.is-flipped):hover .card-face {
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.06);
+    }
+
+    .card-scene.is-flipped .card-face {
+      border-radius: 24px;
+      padding: 20px 24px;
+      box-shadow: 0 32px 72px rgba(0, 0, 0, 0.42);
+    }
+
+    /* 正面：空闲时无任何 3D 图层，确保按钮随时可点击 */
+    .card-front {
+      display: flex;
+      z-index: 2;
+    }
+
+    /* 背面：未打开时彻底隐藏，绝不遮挡正面点击 */
+    .card-back {
+      display: none;
+      background: #ffffff;
+      border-color: #d2d2d7;
+      z-index: 3;
+    }
+
+    .btn, .btn-back, .step-nav-btn {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
+    }
+
+    .card-face h3 {
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+
+    .card-face p {
+      font-size: 14px;
+      color: var(--subtext);
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 12px;
+      border-top: 1px solid #f0f0f5;
+      font-size: 13px;
+      color: var(--subtext);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 999px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-back {
+      background: #f0f0f5;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .btn-back:hover {
+      background: #e5e5ea;
+    }
+
+    /* 背面头部与仿木质纹理演示区域 */
+    .back-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    .back-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .back-blank-area {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      border: 1px solid rgba(145, 98, 52, 0.32);
+      border-radius: 18px;
+      background-color: #dfbe95;
+      background-image:
+        radial-gradient(ellipse at 50% 35%, rgba(255, 248, 236, 0.22) 0%, rgba(102, 63, 27, 0.16) 100%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='500'%3E%3Cfilter id='woodgrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.005 0.15' numOctaves='4' seed='7'/%3E%3CfeColorMatrix type='matrix' values='0.34 0 0 0 0.72  0.26 0 0 0 0.56  0.17 0 0 0 0.37  0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23woodgrain)'/%3E%3C/svg%3E");
+      background-size: cover;
+      box-shadow:
+        inset 0 2px 14px rgba(85, 50, 18, 0.16),
+        inset 0 0 0 1px rgba(255, 244, 224, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      overflow: hidden;
+    }
+
+    /* 步骤顶部说明条 */
+    .step-banner {
+      background: rgba(29, 29, 31, 0.88);
+      backdrop-filter: saturate(180%) blur(16px);
+      -webkit-backdrop-filter: saturate(180%) blur(16px);
+      color: #ffffff;
+      padding: 7px 16px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      z-index: 5;
+      flex-shrink: 0;
+      max-width: 96%;
+      text-align: center;
+    }
+
+    .step-badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    /* 自适应缩放容器：确保任何屏幕尺寸下内部动画绝不超出画面 */
+    .demo-stage-viewport {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 固定基准尺寸舞台 (564 x 404)，由 JS 动态等比缩放适配外层容器 */
+    .demo-split-layout {
+      width: 564px;
+      height: 404px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      flex-shrink: 0;
+      transform-origin: center center;
+      will-change: transform;
+    }
+
+    /* 左侧常驻 Demo iPhone 与右侧第二部 iPhone 共用真实修长机身样式（196 x 404 ≈ 1 : 2.06） */
+    .fixed-left-iphone,
+    .second-iphone-device {
+      width: 196px;
+      height: 404px;
+      background: #141416;
+      border-radius: 38px;
+      border: 4px solid #3a3a3c;
+      box-shadow:
+        0 20px 40px rgba(55, 28, 6, 0.38),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      position: relative;
+      color: #fff;
+    }
+
+    .iphone-screen-wrapper {
+      flex: 1;
+      background: linear-gradient(180deg, #12131a 0%, #1c1c24 100%);
+      border-radius: 30px;
+      padding: 10px 11px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .iphone-status-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 600;
+      color: #e5e5ea;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .iphone-notch {
+      width: 58px;
+      height: 14px;
+      background: #000;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .island-dot {
+      width: 2px;
+      height: 6px;
+      border-radius: 2px;
+      background: #60a5fa;
+      animation: waveBar 0.8s ease-in-out infinite alternate;
+    }
+    .island-dot:nth-child(2) { height: 9px; background: #c084fc; animation-delay: 0.15s; }
+    .island-dot:nth-child(3) { height: 5px; background: #fbbf24; animation-delay: 0.3s; }
+
+    @keyframes waveBar {
+      from { transform: scaleY(0.35); }
+      to { transform: scaleY(1.1); }
+    }
+
+    /* 左侧 iPhone 屏幕内的分步内容层 */
+    .iphone-screen-step {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+      animation: screenFade 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .iphone-screen-step.is-active {
+      display: flex;
+    }
+
+    @keyframes screenFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .iphone-home-bar {
+      width: 68px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.32);
+      border-radius: 999px;
+      margin: 6px auto 0;
+      flex-shrink: 0;
+    }
+
+    /* 右侧桌面配套演示区（固定 340px 宽，所有步骤元素严格控制在 340px 内） */
+    .right-companion-stage {
+      width: 340px;
+      height: 404px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .companion-step {
+      display: none;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      animation: stepFadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .companion-step.is-active {
+      display: flex;
+    }
+
+    @keyframes stepFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* AirPods 充电盒组件 */
+    .airpods-case {
+      width: 124px;
+      height: 102px;
+      background: linear-gradient(180deg, #ffffff 0%, #e5e5ea 100%);
+      border-radius: 32px;
+      box-shadow:
+        0 16px 28px rgba(60, 32, 8, 0.28),
+        inset 0 -3px 8px rgba(0, 0, 0, 0.08);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      animation: floatGentle 3s ease-in-out infinite;
+    }
+
+    .airpods-case::before {
+      content: "";
+      width: 100%;
+      height: 2px;
+      background: #d1d1d6;
+      position: absolute;
+      top: 36%;
+    }
+
+    .case-led {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #30d158;
+      box-shadow: 0 0 8px #30d158;
+      margin-top: 14px;
+    }
+
+    @keyframes floatGentle {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    /* Step 2: 左右 AirPods 长捏耳机柄特写（按压点上移至耳机柄中上部力度感应区） */
+    .airpods-pinch-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .pod-unit {
+      position: relative;
+      width: 96px;
+      height: 184px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .pod-head {
+      width: 56px;
+      height: 44px;
+      background: linear-gradient(145deg, #ffffff 0%, #e5e5ea 100%);
+      border-radius: 28px 28px 20px 20px;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.22);
+      position: relative;
+      z-index: 2;
+    }
+
+    .pod-mesh {
+      width: 18px;
+      height: 9px;
+      background: #2c2c2e;
+      border-radius: 999px;
+      position: absolute;
+      top: 15px;
+      left: 19px;
+    }
+
+    .pod-stem {
+      width: 18px;
+      height: 78px;
+      background: linear-gradient(90deg, #f5f5f7, #ffffff, #d1d1d6);
+      border-radius: 0 0 10px 10px;
+      margin-top: -5px;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+      position: relative;
+      z-index: 3;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* 直接定位在耳机柄（pod-stem）中上部 14px 处，对应真实 AirPods 力度感应器位置 */
+    .pinch-ring {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      width: 40px;
+      height: 40px;
+      margin-left: -20px;
+      border-radius: 50%;
+      border: 2.5px solid #0071e3;
+      background: rgba(0, 113, 227, 0.2);
+      animation: pinchPulse 1.4s ease-in-out infinite;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pinch-dot {
+      width: 9px;
+      height: 22px;
+      border-radius: 5px;
+      background: #0071e3;
+      box-shadow: 0 0 10px #0071e3;
+    }
+
+    @keyframes pinchPulse {
+      0%, 100% { transform: scale(1.15); opacity: 0.55; }
+      50% { transform: scale(0.82); opacity: 1; background: rgba(0, 113, 227, 0.38); }
+    }
+
+    .pinch-label {
+      margin-top: 10px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #1d1d1f;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+      white-space: nowrap;
+    }
+
+    /* Step 3: 屏幕内下载英语语言包进度动画 */
+    .app-header-bar {
+      font-size: 11px;
+      font-weight: 600;
+      color: #60a5fa;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .lang-card {
+      background: #2c2c2e;
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 11px;
+    }
+
+    .download-progress-track {
+      width: 100%;
+      height: 6px;
+      background: #3a3a3c;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 7px;
+    }
+
+    .download-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0071e3, #30d158);
+      border-radius: 999px;
+      animation: fillDownload 2s ease-out forwards 0.2s;
+    }
+
+    @keyframes fillDownload {
+      0% { width: 8%; }
+      60% { width: 78%; }
+      100% { width: 100%; }
+    }
+
+    .download-done-tag {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 10px;
+      color: #30d158;
+      font-weight: 600;
+      opacity: 0;
+      animation: showDone 0.4s ease forwards 2s;
+    }
+
+    @keyframes showDone {
+      to { opacity: 1; }
+    }
+
+    /* Step 4: 右侧另一部真实外观 iPhone 播放官网发布会视频 */
+    .safari-bar {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 10px;
+      color: #d1d1d6;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .keynote-video-box {
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #311042 100%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 7px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .video-progress-line {
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .video-progress-active {
+      width: 45%;
+      height: 100%;
+      background: #fff;
+      border-radius: 999px;
+      animation: playProgress 4s linear infinite;
+    }
+
+    @keyframes playProgress {
+      from { width: 20%; }
+      to { width: 85%; }
+    }
+
+    /* 声波与语音卡片 */
+    .soundwave-bridge {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .wave-stick {
+      width: 3.5px;
+      height: 20px;
+      border-radius: 999px;
+      background: #0071e3;
+      animation: soundBounce 0.7s ease-in-out infinite alternate;
+    }
+    .wave-stick:nth-child(2) { height: 32px; animation-delay: 0.15s; background: #7c3aed; }
+    .wave-stick:nth-child(3) { height: 15px; animation-delay: 0.3s; background: #ec4899; }
+    .wave-stick:nth-child(4) { height: 26px; animation-delay: 0.45s; background: #f59e0b; }
+
+    @keyframes soundBounce {
+      from { transform: scaleY(0.35); }
+      to { transform: scaleY(1.15); }
+    }
+
+    .speech-card {
+      background: linear-gradient(135deg, #1d1d1f 0%, #2c2c2e 100%);
+      color: #fff;
+      border: 1.5px solid rgba(192, 132, 252, 0.65);
+      padding: 16px 18px;
+      border-radius: 18px;
+      width: 268px;
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.24);
+      font-size: 13px;
+      line-height: 1.5;
+      flex-shrink: 0;
+    }
+
+    .speech-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: #c084fc;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    /* 写作工具专属 UI 组件 */
+    .notes-icon-box {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      background: #ffffff;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .notes-icon-top {
+      height: 20px;
+      background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+      border-bottom: 2px solid #ca8a04;
+    }
+
+    .notes-icon-lines {
+      flex: 1;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+    }
+
+    .notes-icon-lines span {
+      display: block;
+      height: 2px;
+      background: #e5e5ea;
+      border-radius: 1px;
+    }
+
+    .tap-pulse-circle {
+      position: absolute;
+      inset: -6px;
+      border-radius: 22px;
+      border: 2.5px solid #facc15;
+      animation: pinchPulse 1.3s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .note-list-item {
+      background: #2c2c2e;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 10px;
+      border: 1px solid transparent;
+    }
+
+    .note-list-item.selected {
+      background: rgba(250, 204, 21, 0.16);
+      border-color: #facc15;
+    }
+
+    .selected-text-block {
+      background: rgba(0, 113, 227, 0.32);
+      border-left: 2px solid #60a5fa;
+      border-right: 2px solid #60a5fa;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 10px;
+      line-height: 1.45;
+      color: #fff;
+    }
+
+    .ios-callout-bar {
+      background: #2c2c2e;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 4px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      font-size: 10px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    .callout-ai-btn {
+      background: linear-gradient(135deg, #0071e3, #9333ea);
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-weight: 600;
+      animation: pinchPulse 1.4s ease-in-out infinite;
+    }
+
+    .wt-pill-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .wt-pill {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f5f5f7;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    .wt-pill.active {
+      background: linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6);
+      border-color: transparent;
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 0 12px rgba(236, 72, 153, 0.45);
+    }
+
+    /* 视觉智能专属 UI 组件 */
+    .cam-side-btn-highlight {
+      position: absolute;
+      right: -8px;
+      bottom: 92px;
+      width: 6px;
+      height: 36px;
+      background: #60a5fa;
+      border-radius: 3px;
+      box-shadow: 0 0 12px #60a5fa;
+      z-index: 10;
+    }
+
+    .cam-side-pulse {
+      position: absolute;
+      right: -22px;
+      bottom: 92px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2.5px solid #0071e3;
+      background: rgba(0, 113, 227, 0.22);
+      animation: pinchPulse 1.3s ease-in-out infinite;
+      z-index: 9;
+    }
+
+    .charger-40w-model {
+      width: 116px;
+      height: 132px;
+      background: linear-gradient(145deg, #ffffff 0%, #e5e5ea 100%);
+      border-radius: 26px;
+      box-shadow:
+        0 18px 32px rgba(60, 32, 8, 0.28),
+        inset 0 -3px 8px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      color: #86868b;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .charger-prongs {
+      display: flex;
+      gap: 18px;
+      margin-bottom: -4px;
+    }
+
+    .charger-prong {
+      width: 6px;
+      height: 22px;
+      background: linear-gradient(90deg, #9ca3af, #e5e7eb, #6b7280);
+      border-radius: 2px 2px 0 0;
+    }
+
+    .viewfinder-box {
+      border: 1.5px dashed rgba(96, 165, 250, 0.75);
+      border-radius: 14px;
+      padding: 12px 10px;
+      background: rgba(255, 255, 255, 0.05);
+      text-align: center;
+      position: relative;
+    }
+
+    .vi-bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .vi-action-pill {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 10px;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .vi-action-pill.pulse-highlight {
+      background: linear-gradient(135deg, #0071e3, #8b5cf6);
+      border-color: transparent;
+      box-shadow: 0 0 12px rgba(0, 113, 227, 0.6);
+      animation: pinchPulse 1.3s ease-in-out infinite;
+    }
+
+    .vi-shutter-circle {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: rgba(255, 255, 255, 0.3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .vi-shutter-circle.pulse-highlight {
+      border-color: #60a5fa;
+      background: #0071e3;
+      box-shadow: 0 0 14px #60a5fa;
+      animation: pinchPulse 1.3s ease-in-out infinite;
+    }
+
+    /* 照片消除工具专属 UI 组件 */
+    .photos-app-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      background: #ffffff;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+      position: relative;
+    }
+
+    .photo-scene-box {
+      width: 100%;
+      height: 124px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 62%, #fde68a 62%, #fcd34d 100%);
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      padding-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .person-figure {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 26px;
+      line-height: 1;
+      position: relative;
+    }
+
+    .person-tag {
+      font-size: 9px;
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      padding: 1px 6px;
+      border-radius: 999px;
+      margin-top: 3px;
+    }
+
+    .person-figure.erasing {
+      border-radius: 12px;
+      padding: 4px;
+      border: 1.5px dashed #f472b6;
+      background: rgba(244, 114, 182, 0.22);
+      animation: eraseTarget 2.4s ease forwards 0.4s;
+    }
+
+    @keyframes eraseTarget {
+      0% { transform: scale(1); filter: blur(0); opacity: 1; }
+      45% { transform: scale(1.08); box-shadow: 0 0 18px #c084fc; filter: blur(2px); opacity: 0.85; }
+      100% { transform: scale(0.5); filter: blur(10px); opacity: 0; }
+    }
+
+    .photo-tools-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #242428;
+      border-radius: 999px;
+      padding: 4px 6px;
+      font-size: 10px;
+      color: #a1a1a6;
+    }
+
+    .photo-tool-tab {
+      padding: 3px 7px;
+      border-radius: 999px;
+    }
+
+    .photo-tool-tab.active {
+      background: linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6);
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 0 10px rgba(236, 72, 153, 0.5);
+    }
+
+
+    /* 智能回复专属 UI 组件 */
+    .mail-app-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      box-shadow: 0 10px 24px rgba(2, 132, 199, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+      position: relative;
+    }
+
+    .mail-list-item {
+      background: #2c2c2e;
+      border-radius: 10px;
+      padding: 7px 9px;
+      font-size: 10px;
+      border: 1px solid transparent;
+    }
+
+    .mail-list-item.selected {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: #38bdf8;
+    }
+
+    .smart-reply-bar {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      border-radius: 12px;
+      padding: 6px;
+    }
+
+    .smart-reply-chip {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(192, 132, 252, 0.35));
+      border: 1px solid rgba(192, 132, 252, 0.65);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .smart-reply-chip.pulse {
+      animation: pinchPulse 1.3s ease-in-out infinite;
+    }
+
+    .mini-keyboard {
+      background: #242428;
+      border-radius: 10px;
+      padding: 6px 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kb-row {
+      display: flex;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .kb-key {
+      flex: 1;
+      height: 14px;
+      background: #3a3a3c;
+      border-radius: 3px;
+    }
+
+    .kb-key.space {
+      flex: 4;
+    }
+
+    /* 接入千问专属 UI 组件 */
+    .power-side-btn-highlight {
+      position: absolute;
+      right: -8px;
+      top: 104px;
+      width: 6px;
+      height: 44px;
+      background: #c084fc;
+      border-radius: 3px;
+      box-shadow: 0 0 12px #c084fc;
+      z-index: 10;
+    }
+
+    .power-side-pulse {
+      position: absolute;
+      right: -22px;
+      top: 109px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2.5px solid #c084fc;
+      background: rgba(192, 132, 252, 0.22);
+      animation: pinchPulse 1.3s ease-in-out infinite;
+      z-index: 9;
+    }
+
+    .siri-orb-glow {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #60a5fa, #c084fc 55%, #f472b6 85%, #fbbf24);
+      box-shadow: 0 0 26px rgba(192, 132, 252, 0.72), 0 0 46px rgba(96, 165, 250, 0.4);
+      animation: siriBreathe 1.8s ease-in-out infinite alternate;
+      margin: 0 auto;
+    }
+
+    @keyframes siriBreathe {
+      from { transform: scale(0.94); filter: hue-rotate(0deg); }
+      to { transform: scale(1.06); filter: hue-rotate(25deg); }
+    }
+
+    .siri-edge-frame {
+      border: 2px solid transparent;
+      border-radius: 20px;
+      background:
+        linear-gradient(#1a1b24, #1a1b24) padding-box,
+        var(--ai-gradient) border-box;
+      padding: 12px 10px;
+      box-shadow: 0 0 20px rgba(192, 132, 252, 0.25);
+    }
+
+    .qwen-itinerary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 10px;
+      line-height: 1.4;
+      color: #f5f5f7;
+    }
+
+    .qwen-itinerary-item {
+      background: rgba(255, 255, 255, 0.08);
+      border-left: 2.5px solid #c084fc;
+      border-radius: 6px;
+      padding: 5px 7px;
+    }
+
+    /* 演示动画底部左右前进后退按键 */
+    .demo-step-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: saturate(180%) blur(16px);
+      -webkit-backdrop-filter: saturate(180%) blur(16px);
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      box-shadow: 0 6px 20px rgba(60, 35, 10, 0.14);
+      z-index: 5;
+      flex-shrink: 0;
+    }
+
+    .step-counter {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1d1d1f;
+      min-width: 44px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .step-nav-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: #ffffff;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    .step-nav-btn:hover:not(:disabled) {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 113, 227, 0.28);
+    }
+
+    .step-nav-btn:active:not(:disabled) {
+      transform: scale(0.93);
+    }
+
+    .step-nav-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .step-nav-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* 提示面板 */
+    .prompt-guide {
+      background: #ffffff;
+      border: 1px dashed var(--accent);
+      border-radius: 18px;
+      padding: 22px 24px;
+    }
+
+    .prompt-guide h4 {
+      font-size: 15px;
+      margin-bottom: 8px;
+      color: var(--accent);
+    }
+
+    .prompt-guide ul {
+      padding-left: 20px;
+      color: var(--subtext);
+      font-size: 14px;
+    }
+
+    .prompt-guide li + li {
+      margin-top: 6px;
+    }
+
+    /* 手机端（如在 iPhone 上直接打开此页面）响应式优化 */
+    @media (max-width: 640px) {
+      header {
+        padding: 0 16px;
+        height: 52px;
+      }
+      .brand {
+        font-size: 15px;
+      }
+      .live-badge span:last-child {
+        display: none;
+      }
+      .live-badge {
+        padding: 6px;
+      }
+      .container {
+        padding: 20px 14px 56px;
+      }
+      .hero {
+        padding: 26px 20px;
+        border-radius: 20px;
+        margin-bottom: 22px;
+      }
+      .hero h1 {
+        font-size: 23px;
+      }
+      .hero p {
+        font-size: 14px;
+      }
+      .card-scene.is-flipped .card-face {
+        padding: 14px;
+        border-radius: 22px;
+      }
+      .back-header {
+        margin-bottom: 8px;
+      }
+      .back-title {
+        font-size: 17px;
+      }
+      .back-blank-area {
+        padding: 10px 8px;
+        border-radius: 14px;
+      }
+      .step-banner {
+        font-size: 12px;
+        padding: 6px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span> Apple 智能销售楼面功能演示</span>
+    </div>
+    <div class="live-badge" title="实时热更新已连接">
+      <span class="live-dot"></span>
+      <span>实时热更新已连接 (localhost:8765)</span>
+    </div>
+  </header>
+
+  <!-- 变暗遮罩层 -->
+  <div id="backdrop" class="backdrop" onclick="closeActiveCard()"></div>
+
+  <main class="container">
+    <section class="hero">
+      <span class="hero-tag">Apple Intelligent Floor Demo</span>
+      <h1>Apple 智能销售楼面功能演示</h1>
+      <p>此网页可以帮助你快速上手使用 Demo iPhone 演示中国大陆的 Apple 智能。</p>
+    </section>
+
+    <div class="section-title">
+      <span>核心功能演示</span>
+    </div>
+
+    <section class="grid">
+      <!-- 1. 实时翻译 -->
+      <div class="card-slot">
+        <article class="card-scene" data-total-steps="5" data-current-step="1">
+          <div class="card-flipper">
+            <div class="card-face card-front">
+              <div>
+                <h3>🌐 实时翻译</h3>
+                <p>演示使用 Demo iPhone 进行跨语言实时语音与文本互译，展现自然流畅的沟通体验。</p>
+              </div>
+              <div class="card-footer">
+                <span>📱 iPhone + AirPods</span>
+                <button type="button" class="btn" onclick="openCard(this)">查看演示</button>
+              </div>
+            </div>
+            <div class="card-face card-back">
+              <div class="back-header">
+                <span class="back-title">🌐 实时翻译</span>
+                <button type="button" class="btn-back" onclick="closeActiveCard()">返回正面</button>
+              </div>
+              <div class="back-blank-area">
+                <!-- 顶部当前步骤说明 -->
+                <div class="step-banner">
+                  <span class="step-badge">步骤 <span class="step-num-text">1</span></span>
+                  <span class="step-desc-text">在桌面上有一台 iPhone 和 AirPods</span>
+                </div>
+
+                <!-- 自适应缩放视窗：保证在任何屏幕（包括 iPhone 屏幕）上完整显示不越界 -->
+                <div class="demo-stage-viewport">
+                  <div class="demo-split-layout" data-natural-w="564" data-natural-h="404">
+                    <!-- 左侧常驻 Demo iPhone -->
+                    <div class="fixed-left-iphone">
+                      <div class="iphone-screen-wrapper">
+                        <div class="iphone-status-top">
+                          <span>9:41</span>
+                          <div class="iphone-notch">
+                            <span class="island-dot"></span>
+                            <span class="island-dot"></span>
+                            <span class="island-dot"></span>
+                          </div>
+                          <span>5G</span>
+                        </div>
+
+                        <!-- Step 1 屏幕内容 -->
+                        <div class="iphone-screen-step is-active" data-step="1" data-caption="在桌面上有一台 iPhone 和 AirPods">
+                          <div style="text-align:center; padding:16px 8px; background:rgba(255,255,255,0.08); border-radius:16px;">
+                            <div style="font-size:30px; margin-bottom:6px;">📱</div>
+                            <div style="font-size:13px; font-weight:600;">Demo iPhone</div>
+                            <div style="font-size:11px; color:#30d158; margin-top:6px;">🎧 AirPods Pro 已连接</div>
+                          </div>
+                        </div>
+
+                        <!-- Step 2 屏幕内容 -->
+                        <div class="iphone-screen-step" data-step="2" data-caption="戴上 AirPods 并同时长捏左右两边 AirPods 耳机柄">
+                          <div style="background:rgba(0,113,227,0.2); border:1px solid rgba(96,165,250,0.45); border-radius:16px; padding:16px 10px; text-align:center;">
+                            <div style="font-size:24px; margin-bottom:6px;">🎧</div>
+                            <div style="font-size:12px; font-weight:600; color:#93c5fd;">检测到 AirPods 长捏手势</div>
+                            <div style="font-size:11px; color:#e5e5ea; margin-top:6px;">已唤醒“实时翻译”对话模式</div>
+                          </div>
+                        </div>
+
+                        <!-- Step 3 屏幕内容 -->
+                        <div class="iphone-screen-step" data-step="3" data-caption="在 iPhone 上的翻译软件选择并下载英语语言包">
+                          <div class="app-header-bar">
+                            <span>🌐 翻译 App</span>
+                            <span style="font-size:10px; color:#a1a1a6;">语言管理</span>
+                          </div>
+                          <div class="lang-card">
+                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                              <span>🇺🇸 英语</span>
+                              <span style="font-size:10px; color:#60a5fa;">离线包</span>
+                            </div>
+                            <div class="download-progress-track">
+                              <div class="download-progress-bar"></div>
+                            </div>
+                            <span class="download-done-tag">✓ 英语包已下载完成</span>
+                          </div>
+                          <div class="lang-card" style="display:flex; justify-content:space-between; align-items:center;">
+                            <span>🇨🇳 中文 (普通话)</span>
+                            <span style="font-size:10px; color:#30d158;">✓ 已内置</span>
+                          </div>
+                        </div>
+
+                        <!-- Step 4 屏幕内容 -->
+                        <div class="iphone-screen-step" data-step="4" data-caption="用另一台 iPhone 播放 Apple 官网的英语视频，如新品发布会">
+                          <div class="app-header-bar">
+                            <span>🌐 实时翻译</span>
+                            <span style="font-size:10px; color:#30d158;">● 正在聆听</span>
+                          </div>
+                          <div class="lang-card" style="text-align:center; padding:14px 10px;">
+                            <div style="font-size:11px; color:#93c5fd; margin-bottom:8px;">🎙️ 正在接收外部英语原声...</div>
+                            <div style="font-size:11px; color:#fff; line-height:1.45;">
+                              "Today, we are excited to bring Apple Intelligence to more users..."
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- Step 5 屏幕内容 -->
+                        <div class="iphone-screen-step" data-step="5" data-caption="AirPods 内实时将英语转换为中文语音">
+                          <div class="app-header-bar">
+                            <span>🌐 实时翻译</span>
+                            <span style="font-size:10px; color:#c084fc;">🎧 语音同传中</span>
+                          </div>
+                          <div class="lang-card" style="font-size:10px; color:#a1a1a6; line-height:1.4;">
+                            🇺🇸 "Today, we are excited to bring Apple Intelligence to more users..."
+                          </div>
+                          <div class="lang-card" style="background:linear-gradient(135deg, rgba(96,165,250,0.28), rgba(192,132,252,0.28)); border:1px solid rgba(192,132,252,0.5);">
+                            <div style="font-size:10px; color:#e9d5ff; margin-bottom:3px;">🇨🇳 实时中文字幕 & 语音</div>
+                            <div style="font-size:11px; font-weight:600; color:#fff; line-height:1.4;">“今天，我们很高兴将 Apple 智能带给更多用户……”</div>
+                          </div>
+                        </div>
+
+                        <div class="iphone-home-bar"></div>
+                      </div>
+                    </div>
+
+                    <!-- 右侧配套设备与动作展示区 -->
+                    <div class="right-companion-stage">
+                      <!-- Step 1 右侧：桌面上摆放的 AirPods -->
+                      <div class="companion-step is-active" data-step="1">
+                        <div style="display:flex; flex-direction:column; align-items:center; gap:12px;">
+                          <div class="airpods-case">
+                            <div class="case-led"></div>
+                          </div>
+                          <span class="pinch-label">AirPods Pro（放置于桌面）</span>
+                        </div>
+                      </div>
+
+                      <!-- Step 2 右侧：戴上并同时长捏左右耳机柄（按压位置位于耳机柄中上部） -->
+                      <div class="companion-step" data-step="2">
+                        <div class="airpods-pinch-stage">
+                          <div class="pod-unit">
+                            <div class="pod-head"><div class="pod-mesh"></div></div>
+                            <div class="pod-stem">
+                              <div class="pinch-ring"><div class="pinch-dot"></div></div>
+                            </div>
+                            <span class="pinch-label">左耳 · 长捏</span>
+                          </div>
+                          <div style="background:rgba(29,29,31,0.86); color:#fff; padding:8px 10px; border-radius:12px; font-size:11px; text-align:center; box-shadow:0 8px 20px rgba(0,0,0,0.2); flex-shrink:0;">
+                            <div style="font-size:14px; margin-bottom:2px;">🤏 同步长捏</div>
+                            <div style="color:#d1d1d6;">双侧耳机柄</div>
+                          </div>
+                          <div class="pod-unit">
+                            <div class="pod-head"><div class="pod-mesh"></div></div>
+                            <div class="pod-stem">
+                              <div class="pinch-ring"><div class="pinch-dot"></div></div>
+                            </div>
+                            <span class="pinch-label">右耳 · 长捏</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Step 3 右侧：提示在左侧 iPhone 下载语言包 -->
+                      <div class="companion-step" data-step="3">
+                        <div style="background:rgba(255,255,255,0.92); color:#1d1d1f; padding:18px 20px; border-radius:18px; width:300px; box-shadow:0 14px 28px rgba(0,0,0,0.14);">
+                          <div style="font-size:14px; font-weight:600; margin-bottom:6px;">📥 下载离线英语语言包</div>
+                          <p style="font-size:12px; color:#6e6e73; line-height:1.55;">
+                            如左侧 iPhone 屏幕所示，打开系统自带的<strong>“翻译”</strong>软件，在语言列表中选择并下载<strong>英语语言包</strong>。
+                          </p>
+                        </div>
+                      </div>
+
+                      <!-- Step 4 右侧：另一部完整 iPhone 竖屏外观展示播放官网发布会视频 -->
+                      <div class="companion-step" data-step="4">
+                        <div class="soundwave-bridge">
+                          <span class="wave-stick"></span>
+                          <span class="wave-stick"></span>
+                          <span class="wave-stick"></span>
+                          <span class="wave-stick"></span>
+                        </div>
+                        <div class="second-iphone-device">
+                          <div class="iphone-screen-wrapper">
+                            <div class="iphone-status-top">
+                              <span>9:41</span>
+                              <div class="iphone-notch"></div>
+                              <span>5G</span>
+                            </div>
+                            <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:10px;">
+                              <div class="safari-bar">🔒 apple.com.cn/apple-events</div>
+                              <div class="keynote-video-box">
+                                <span style="font-size:10px; background:rgba(255,255,255,0.16); padding:2px 8px; border-radius:999px;"> Apple 特别活动</span>
+                                <div style="font-size:22px; margin:2px 0;">▶️</div>
+                                <div style="font-size:11px; font-weight:600; line-height:1.4;">
+                                  "Today, we are excited to bring Apple Intelligence..."
+                                </div>
+                                <div class="video-progress-line">
+                                  <div class="video-progress-active"></div>
+                                </div>
+                                <div style="font-size:10px; color:#93c5fd;">🔊 正在外放英语原声</div>
+                              </div>
+                            </div>
+                            <div class="iphone-home-bar"></div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Step 5 右侧：AirPods 实时将英语转为中文语音 -->
+                      <div class="companion-step" data-step="5">
+                        <div class="soundwave-bridge">
+                          <span class="wave-stick"></span>
+                          <span class="wave-stick"></span>
+                          <span class="wave-stick"></span>
+                          <span class="wave-stick"></span>
+                        </div>
+                        <div class="speech-card">
+                          <span class="speech-tag">🎧 AirPods 耳内实时中文语音</span>
+                          “今天，我们很高兴将 Apple 智能带给更多用户……”
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 底部前进后退控制栏 -->
+                <div class="demo-step-controls">
+                  <button type="button" class="step-nav-btn prev-btn" onclick="changeStep(this, -1)" aria-label="上一步" disabled>
+                    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                  </button>
+                  <span class="step-counter">1 / 5</span>
+                  <button type="button" class="step-nav-btn next-btn" onclick="changeStep(this, 1)" aria-label="下一步">
+                    <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- 2. 写作工具 -->
+      <div class="card-slot">
+        <article class="card-scene" data-total-steps="5" data-current-step="1">
+          <div class="card-flipper">
+            <div class="card-face card-front">
+              <div>
+                <h3>✍️ 写作工具</h3>
+                <p>在备忘录、邮件等系统级应用中对文本进行校对、改写不同语气以及一键提炼重点摘要。</p>
+              </div>
+              <div class="card-footer">
+                <span>📱 iPhone + 备忘录</span>
+                <button type="button" class="btn" onclick="openCard(this)">查看演示</button>
+              </div>
+            </div>
+            <div class="card-face card-back">
+              <div class="back-header">
+                <span class="back-title">✍️ 写作工具</span>
+                <button type="button" class="btn-back" onclick="closeActiveCard()">返回正面</button>
+              </div>
+              <div class="back-blank-area">
+                <!-- 顶部当前步骤说明 -->
+                <div class="step-banner">
+                  <span class="step-badge">步骤 <span class="step-num-text">1</span></span>
+                  <span class="step-desc-text">打开 iPhone 的备忘录 app</span>
+                </div>
+
+                <!-- 自适应缩放视窗 -->
+                <div class="demo-stage-viewport">
+                  <div class="demo-split-layout" data-natural-w="564" data-natural-h="404">
+                    <!-- 左侧常驻 Demo iPhone -->
+                    <div class="fixed-left-iphone">
+                      <div class="iphone-screen-wrapper">
+                        <div class="iphone-status-top">
+                          <span>9:41</span>
+                          <div class="iphone-notch">
+                            <span class="island-dot"></span>
+                            <span class="island-dot"></span>
+                            <span class="island-dot"></span>
+                          </div>
+                          <span>5G</span>
+                        </div>
+
+                        <!-- Step 1: 打开 iPhone 的备忘录 app -->
+                        <div class="iphone-screen-step is-active" data-step="1" data-caption="打开 iPhone 的备忘录 app">
+                          <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;">
+                            <div class="notes-icon-box">
+                              <div class="notes-icon-top"></div>
+                              <div class="notes-icon-lines">
+                                <span></span><span></span><span></span>
+                              </div>
+                              <div class="tap-pulse-circle"></div>
+                            </div>
+                            <div style="font-size:12px; font-weight:600; color:#facc15;">轻点打开“备忘录”</div>
+                          </div>
+                        </div>
+
+                        <!-- Step 2: 选择任意一篇备忘录 -->
+                        <div class="iphone-screen-step" data-step="2" data-caption="选择任意一篇备忘录">
+                          <div class="app-header-bar" style="color:#facc15;">
+                            <span>📂 备忘录列表</span>
+                            <span style="font-size:10px; color:#a1a1a6;">3 篇</span>
+                          </div>
+                          <div class="note-list-item selected">
+                            <div style="font-weight:600; color:#fff; margin-bottom:2px;">📄 门店月度培训纪要</div>
+                            <div style="color:#d1d1d6;">本周开展 Apple 智能楼面体验与顾客互动演练...</div>
+                          </div>
+                          <div class="note-list-item">
+                            <div style="font-weight:600; color:#e5e5ea;">📄 新品陈列检查规范</div>
+                            <div style="color:#8e8e93;">每日营业前确认样机账号与网络连接状态...</div>
+                          </div>
+                          <div class="note-list-item">
+                            <div style="font-weight:600; color:#e5e5ea;">📄 顾客常见问题汇总</div>
+                            <div style="color:#8e8e93;">关于系统版本要求与功能支持机型的解答...</div>
+                          </div>
+                        </div>
+
+                        <!-- Step 3: 全选文本，点击“写作工具” -->
+                        <div class="iphone-screen-step" data-step="3" data-caption="全选文本，点击“写作工具”">
+                          <div class="app-header-bar" style="color:#facc15;">
+                            <span>‹ 备忘录</span>
+                            <span>完成</span>
+                          </div>
+                          <div class="ios-callout-bar">
+                            <span>拷贝</span>
+                            <span>查找</span>
+                            <span class="callout-ai-btn">✨ 写作工具</span>
+                          </div>
+                          <div class="selected-text-block">
+                            本周门店将开展 Apple 智能楼面演示培训。请全员熟悉实时翻译、写作工具与视觉智能的演示流程，并在每日营业前检查 Demo iPhone 的网络连接与示例素材，协助顾客快速体验核心亮点。
+                          </div>
+                        </div>
+
+                        <!-- Step 4: 写作工具里有 校对、改写、友好、正式、简洁、摘要、要点，等 -->
+                        <div class="iphone-screen-step" data-step="4" data-caption="写作工具里有 校对、改写、友好、正式、简洁、摘要、要点，等">
+                          <div style="font-size:10px; color:#a1a1a6; padding:4px 6px; background:rgba(255,255,255,0.05); border-radius:8px;">
+                            本周门店将开展 Apple 智能楼面演示培训...
+                          </div>
+                          <div style="background:#242428; border:1px solid rgba(192,132,252,0.45); border-radius:16px; padding:10px; display:flex; flex-direction:column; gap:7px;">
+                            <div style="font-size:11px; font-weight:600; color:#e9d5ff;">✨ 写作工具</div>
+                            <div class="wt-pill-grid">
+                              <span class="wt-pill">校对</span>
+                              <span class="wt-pill">改写</span>
+                              <span class="wt-pill">友好</span>
+                              <span class="wt-pill">正式</span>
+                              <span class="wt-pill">简洁</span>
+                              <span class="wt-pill">摘要</span>
+                              <span class="wt-pill active">📌 要点</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- Step 5: 选择 要点，长篇文章变成了几行要点 -->
+                        <div class="iphone-screen-step" data-step="5" data-caption="选择 要点，长篇文章变成了几行要点">
+                          <div class="app-header-bar" style="color:#facc15;">
+                            <span>✨ 已提炼为要点</span>
+                            <span style="font-size:10px; color:#30d158;">✓ 完成</span>
+                          </div>
+                          <div style="background:linear-gradient(135deg, rgba(96,165,250,0.22), rgba(192,132,252,0.22)); border:1px solid rgba(192,132,252,0.5); border-radius:14px; padding:10px; font-size:10.5px; line-height:1.55; color:#fff;">
+                            <div>• 开展 Apple 智能楼面演示培训</div>
+                            <div>• 熟练掌握实时翻译与写作工具流程</div>
+                            <div>• 营业前检查 Demo iPhone 网络与素材</div>
+                          </div>
+                        </div>
+
+                        <div class="iphone-home-bar"></div>
+                      </div>
+                    </div>
+
+                    <!-- 右侧配套引导展示区 -->
+                    <div class="right-companion-stage">
+                      <!-- Step 1 右侧 -->
+                      <div class="companion-step is-active" data-step="1">
+                        <div style="background:rgba(255,255,255,0.92); color:#1d1d1f; padding:20px 22px; border-radius:18px; width:300px; box-shadow:0 14px 28px rgba(0,0,0,0.14);">
+                          <div style="font-size:15px; font-weight:600; margin-bottom:6px;">📝 1. 打开备忘录 App</div>
+                          <p style="font-size:12.5px; color:#6e6e73; line-height:1.55;">
+                            在 Demo iPhone 主屏幕上找到并轻点打开系统自带的<strong>“备忘录”</strong>应用。
+                          </p>
+                        </div>
+                      </div>
+
+                      <!-- Step 2 右侧 -->
+                      <div class="companion-step" data-step="2">
+                        <div style="background:rgba(255,255,255,0.92); color:#1d1d1f; padding:20px 22px; border-radius:18px; width:300px; box-shadow:0 14px 28px rgba(0,0,0,0.14);">
+                          <div style="font-size:15px; font-weight:600; margin-bottom:6px;">📄 2. 选择任意一篇备忘录</div>
+                          <p style="font-size:12.5px; color:#6e6e73; line-height:1.55;">
+                            从备忘录列表中点选任意一篇预设的长文笔记（如会议纪要或活动方案），进入正文页面。
+                          </p>
+                        </div>
+                      </div>
+
+                      <!-- Step 3 右侧 -->
+                      <div class="companion-step" data-step="3">
+                        <div style="background:rgba(255,255,255,0.92); color:#1d1d1f; padding:20px 22px; border-radius:18px; width:300px; box-shadow:0 14px 28px rgba(0,0,0,0.14);">
+                          <div style="font-size:15px; font-weight:600; margin-bottom:6px;">✨ 3. 全选文本并点击“写作工具”</div>
+                          <p style="font-size:12.5px; color:#6e6e73; line-height:1.55;">
+                            长按正文选择<strong>“全选”</strong>，在弹出的系统菜单栏中轻点<strong>“写作工具”</strong>图标。
+                          </p>
+                        </div>
+                      </div>
+
+                      <!-- Step 4 右侧 -->
+                      <div class="companion-step" data-step="4">
+                        <div style="background:linear-gradient(135deg, #1d1d1f, #2c2c2e); color:#fff; padding:18px 20px; border-radius:18px; width:310px; border:1px solid rgba(192,132,252,0.5); box-shadow:0 16px 32px rgba(0,0,0,0.22);">
+                          <div style="font-size:13px; font-weight:600; color:#e9d5ff; margin-bottom:10px;">✨ 写作工具功能菜单一览</div>
+                          <div style="display:flex; flex-wrap:wrap; gap:7px;">
+                            <span class="wt-pill" style="font-size:11px; padding:4px 10px;">🔍 校对</span>
+                            <span class="wt-pill" style="font-size:11px; padding:4px 10px;">🔄 改写</span>
+                            <span class="wt-pill" style="font-size:11px; padding:4px 10px;">😊 友好</span>
+                            <span class="wt-pill" style="font-size:11px; padding:4px 10px;">👔 正式</span>
+                            <span class="wt-pill" style="font-size:11px; padding:4px 10px;">⚡ 简洁</span>
+                            <span class="wt-pill" style="font-size:11px; padding:4px 10px;">📄 摘要</span>
+                            <span class="wt-pill active" style="font-size:11px; padding:4px 10px;">📌 要点</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Step 5 右侧 -->
+                      <div class="companion-step" data-step="5">
+                        <div class="speech-card" style="width:300px;">
+                          <span class="speech-tag">📌 长篇文章一键化繁为简</span>
+                          <div style="font-size:12px; line-height:1.6;">
+                            • 开展 Apple 智能楼面演示培训<br>
+                            • 熟练掌握实时翻译与写作工具流程<br>
+                            • 营业前检查 Demo iPhone 网络与素材
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 底部前进后退控制栏 -->
+                <div class="demo-step-controls">
+                  <button type="button" class="step-nav-btn prev-btn" onclick="changeStep(this, -1)" aria-label="上一步" disabled>
+                    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                  </button>
+                  <span class="step-counter">1 / 5</span>
+                  <button type="button" class="step-nav-btn next-btn" onclick="changeStep(this, 1)" aria-label="下一步">
+                    <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- 3. 视觉智能 -->
+      <div class="card-slot">
+        <article class="card-scene" data-total-steps="6" data-current-step="1">
+          <div class="card-flipper">
+            <div class="card-face card-front">
+              <div>
+                <h3>👁️ 视觉智能</h3>
+                <p>通过相机控制快速识别眼前的物品、文字信息与场景，即时获取操作建议或关键资讯。</p>
+              </div>
+              <div class="card-footer">
+                <span>📱 iPhone + 相机按键</span>
+                <button type="button" class="btn" onclick="openCard(this)">查看演示</button>
+              </div>
+            </div>
+            <div class="card-face card-back">
+              <div class="back-header">
+                <span class="back-title">👁️ 视觉智能</span>
+                <button type="button" class="btn-back" onclick="closeActiveCard()">返回正面</button>
+              </div>
+              <div class="back-blank-area">
+                <!-- 顶部当前步骤说明 -->
+                <div class="step-banner">
+                  <span class="step-badge">步骤 <span class="step-num-text">1</span></span>
+                  <span class="step-desc-text">长按 iPhone 的相机按键，打开视觉智能</span>
+                </div>
+
+                <!-- 自适应缩放视窗 -->
+                <div class="demo-stage-viewport">
+                  <div class="demo-split-layout" data-natural-w="564" data-natural-h="404">
+                    <!-- 左侧常驻 Demo iPhone（带右侧边框相机按键动效） -->
+                    <div class="fixed-left-iphone">
+                      <div class="cam-side-btn-highlight"></div>
+                      <div class="cam-side-pulse"></div>
+                      <div class="iphone-screen-wrapper">
+                        <div class="iphone-status-top">
+                          <span>9:41</span>
+                          <div class="iphone-notch">
+                            <span class="island-dot"></span>
+                            <span class="island-dot"></span>
+                            <span class="island-dot"></span>
+                          </div>
+                          <span>5G</span>
+                        </div>
+
+                        <!-- Step 1: 长按 iPhone 的相机按键，打开视觉智能 -->
+                        <div class="iphone-screen-step is-active" data-step="1" data-caption="长按 iPhone 的相机按键，打开视觉智能">
+                          <div style="border:2px solid rgba(192,132,252,0.7); border-radius:20px; padding:18px 10px; text-align:center; background:linear-gradient(135deg, rgba(96,165,250,0.18), rgba(244,114,182,0.18));">
+                            <div style="font-size:26px; margin-bottom:6px;">👁️</div>
+                            <div style="font-size:12px; font-weight:700; color:#fff;">视觉智能已启动</div>
+                            <div style="font-size:10px; color:#d1d1d6; margin-top:6px;">长按机身右侧【相机控制】按键进入取景</div>
+                          </div>
+                        </div>
+
+                        <!-- Step 2: 对准桌上的 40W 充电器 -->
+                        <div class="iphone-screen-step" data-step="2" data-caption="对准桌上的 40W 充电器">
+                          <div class="app-header-bar">
+                            <span>👁️ 视觉智能取景</span>
+                            <span style="font-size:10px; color:#30d158;">● 已对焦</span>
+                          </div>
+                          <div class="viewfinder-box">
+                            <div style="font-size:28px; margin-bottom:4px;">🔌</div>
+                            <div style="font-size:11px; color:#e5e5ea;">已锁定桌面电源适配器</div>
+                          </div>
+                          <div class="vi-bottom-bar">
+                            <span class="vi-action-pill">💬 询问</span>
+                            <span class="vi-shutter-circle"></span>
+                            <span class="vi-action-pill">🔍 搜索</span>
+                          </div>
+                        </div>
+
+                        <!-- Step 3: 点击询问这是什么 -->
+                        <div class="iphone-screen-step" data-step="3" data-caption="点击询问这是什么">
+                          <div class="viewfinder-box" style="padding:10px;">
+                            <div style="font-size:22px;">🔌</div>
+                            <div style="font-size:10px; color:#93c5fd; margin-top:4px;">🗣️ “这是什么？”</div>
+                          </div>
+                          <div class="vi-bottom-bar" style="justify-content:center; margin-top:8px;">
+                            <span class="vi-action-pill pulse-highlight">👆 点击【💬 询问】</span>
+                          </div>
+                        </div>
+
+                        <!-- Step 4: 显示答案 “这是 Apple 40W 动态电源适配器” -->
+                        <div class="iphone-screen-step" data-step="4" data-caption="显示答案 “这是 Apple 40W 动态电源适配器”">
+                          <div style="background:linear-gradient(135deg, rgba(96,165,250,0.28), rgba(192,132,252,0.28)); border:1px solid rgba(192,132,252,0.6); border-radius:14px; padding:12px 10px;">
+                            <div style="font-size:10px; color:#e9d5ff; font-weight:600; margin-bottom:4px;">✨ 视觉智能回答</div>
+                            <div style="font-size:12px; font-weight:700; color:#fff; line-height:1.45;">
+                              “这是 Apple 40W 动态电源适配器”
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- Step 5: 另一种视觉翻译功能，对准英文 Apple 官网 -->
+                        <div class="iphone-screen-step" data-step="5" data-caption="另一种视觉翻译功能，对准英文 Apple 官网">
+                          <div class="app-header-bar">
+                            <span>👁️ 视觉智能</span>
+                            <span style="font-size:10px; color:#60a5fa;">检测到英文</span>
+                          </div>
+                          <div class="viewfinder-box">
+                            <div style="font-size:10px; color:#93c5fd; margin-bottom:4px;">apple.com (English)</div>
+                            <div style="font-size:11px; font-weight:600; color:#fff; line-height:1.4;">
+                              "Apple Intelligence. Personal, private, powerful."
+                            </div>
+                          </div>
+                          <div class="vi-bottom-bar" style="justify-content:center;">
+                            <span class="vi-shutter-circle"></span>
+                          </div>
+                        </div>
+
+                        <!-- Step 6: 点击拍摄按键，自动翻译成中文 -->
+                        <div class="iphone-screen-step" data-step="6" data-caption="点击拍摄按键，自动翻译成中文">
+                          <div style="background:linear-gradient(135deg, rgba(48,209,88,0.22), rgba(0,113,227,0.28)); border:1px solid rgba(96,165,250,0.55); border-radius:14px; padding:10px;">
+                            <div style="font-size:10px; color:#86efac; font-weight:600; margin-bottom:4px;">🌐 已自动翻译为中文</div>
+                            <div style="font-size:11.5px; font-weight:600; color:#fff; line-height:1.45;">
+                              “Apple 智能。懂你所需，护你隐私，实力强大。”
+                            </div>
+                          </div>
+                          <div class="vi-bottom-bar" style="justify-content:center; margin-top:6px;">
+                            <span class="vi-shutter-circle pulse-highlight"></span>
+                          </div>
+                        </div>
+
+                        <div class="iphone-home-bar"></div>
+                      </div>
+                    </div>
+
+                    <!-- 右侧配套实物与结果展示区 -->
+                    <div class="right-companion-stage">
+                      <!-- Step 1 右侧 -->
+                      <div class="companion-step is-active" data-step="1">
+                        <div style="background:rgba(255,255,255,0.92); color:#1d1d1f; padding:20px 22px; border-radius:18px; width:300px; box-shadow:0 14px 28px rgba(0,0,0,0.14);">
+                          <div style="font-size:15px; font-weight:600; margin-bottom:6px;">🔘 1. 长按相机控制按键</div>
+                          <p style="font-size:12.5px; color:#6e6e73; line-height:1.55;">
+                            长按 iPhone 右侧边框下方的<strong>相机控制按键</strong>（如左图蓝光闪烁处），即可直接呼出<strong>视觉智能</strong>界面。
+                          </p>
+                        </div>
+                      </div>
+
+                      <!-- Step 2 右侧：桌上的 40W 充电器实物 -->
+                      <div class="companion-step" data-step="2">
+                        <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+                          <div class="charger-prongs">
+                            <span class="charger-prong"></span>
+                            <span class="charger-prong"></span>
+                          </div>
+                          <div class="charger-40w-model">
+                            <div style="font-size:22px; color:#1d1d1f; margin-bottom:4px;"></div>
+                            <span>40W 充电器</span>
+                          </div>
+                          <span class="pinch-label">桌上的 40W 电源适配器</span>
+                        </div>
+                      </div>
+
+                      <!-- Step 3 右侧：点击询问 -->
+                      <div class="companion-step" data-step="3">
+                        <div style="background:rgba(255,255,255,0.92); color:#1d1d1f; padding:20px 22px; border-radius:18px; width:300px; box-shadow:0 14px 28px rgba(0,0,0,0.14);">
+                          <div style="font-size:15px; font-weight:600; margin-bottom:6px;">💬 3. 点击“询问”这是什么</div>
+                          <p style="font-size:12.5px; color:#6e6e73; line-height:1.55;">
+                            对准桌面上的充电器后，点击屏幕左下角的<strong>“询问”</strong>按钮，询问眼前的物品是什么。
+                          </p>
+                        </div>
+                      </div>
+
+                      <!-- Step 4 右侧：显示答案 -->
+                      <div class="companion-step" data-step="4">
+                        <div class="speech-card" style="width:300px;">
+                          <span class="speech-tag">✨ 视觉智能识别答案</span>
+                          <div style="font-size:15px; font-weight:700; color:#fff;">
+                            “这是 Apple 40W 动态电源适配器”
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Step 5 右侧：对准英文 Apple 官网 -->
+                      <div class="companion-step" data-step="5">
+                        <div class="second-iphone-device">
+                          <div class="iphone-screen-wrapper">
+                            <div class="iphone-status-top">
+                              <span>9:41</span>
+                              <div class="iphone-notch"></div>
+                              <span>5G</span>
+                            </div>
+                            <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:10px;">
+                              <div class="safari-bar">🔒 apple.com (English)</div>
+                              <div class="keynote-video-box" style="padding:16px 12px;">
+                                <span style="font-size:10px; color:#93c5fd;"> Apple Official Site</span>
+                                <div style="font-size:12px; font-weight:700; line-height:1.45; color:#fff;">
+                                  "Apple Intelligence. Personal, private, powerful."
+                                </div>
+                              </div>
+                            </div>
+                            <div class="iphone-home-bar"></div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Step 6 右侧：点击拍摄按键，自动翻译成中文 -->
+                      <div class="companion-step" data-step="6">
+                        <div class="speech-card" style="width:300px;">
+                          <span class="speech-tag">🌐 拍摄后自动翻译成中文</span>
+                          <div style="font-size:13.5px; font-weight:600; line-height:1.55;">
+                            “Apple 智能。懂你所需，护你隐私，实力强大。”
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 底部前进后退控制栏 -->
+                <div class="demo-step-controls">
+                  <button type="button" class="step-nav-btn prev-btn" onclick="changeStep(this, -1)" aria-label="上一步" disabled>
+                    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                  </button>
+                  <span class="step-counter">1 / 6</span>
+                  <button type="button" class="step-nav-btn next-btn" onclick="changeStep(this, 1)" aria-label="下一步">
+                    <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- 4. 照片消除工具 -->
+      <div class="card-slot">
+        <article class="card-scene" data-total-steps="5" data-current-step="1">
+          <div class="card-flipper">
+            <div class="card-face card-front">
+              <div>
+                <h3>🪄 照片消除工具</h3>
+                <p>在照片 App 中轻点或圈选画面背景中的多余人物与杂物，智能识别并自然填补背景。</p>
+              </div>
+              <div class="card-footer">
+                <span>📱 iPhone + 照片</span>
+                <button type="button" class="btn" onclick="openCard(this)">查看演示</button>
+              </div>
+            </div>
+            <div class="card-face card-back">
+              <div class="back-header">
+                <span class="back-title">🪄 照片消除工具</span>
+                <button type="button" class="btn-back" onclick="closeActiveCard()">返回正面</button>
+              </div>
+              <div class="back-blank-area">
+                <!-- 顶部当前步骤说明 -->
+                <div class="step-banner">
+                  <span class="step-badge">步骤 <span class="step-num-text">1</span></span>
+                  <span class="step-desc-text">打开 iPhone 的照片 App</span>
+                </div>
+
+                <!-- 自适应缩放视窗 -->
+                <div class="demo-stage-viewport">
+                  <div class="demo-split-layout" data-natural-w="564" data-natural-h="404">
+                    <!-- 左侧常驻 Demo iPhone -->
+                    <div class="fixed-left-iphone">
+                      <div class="iphone-screen-wrapper">
+                        <div class="iphone-status-top">
+                          <span>9:41</span>
+                          <div class="iphone-notch">
+                            <span class="island-dot"></span>
+                            <span class="island-dot"></span>
+                            <span class="island-dot"></span>
+                          </div>
+                          <span>5G</span>
+                        </div>
+
+                        <!-- Step 1: 打开 iPhone 的照片 App -->
+                        <div class="iphone-screen-step is-active" data-step="1" data-caption="打开 iPhone 的照片 App">
+                          <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;">
+                            <div class="photos-app-icon">
+                              🌈
+                              <div class="tap-pulse-circle" style="border-color:#ec4899;"></div>
+                            </div>
+                            <div style="font-size:12px; font-weight:600; color:#f472b6;">轻点打开“照片”</div>
+                          </div>
+                        </div>
+
+                        <!-- Step 2: 选择一张多人的照片，最好背景简洁的 -->
+                        <div class="iphone-screen-step" data-step="2" data-caption="选择一张多人的照片，最好背景简洁的">
+                          <div class="app-header-bar" style="color:#f472b6;">
+                            <span>🖼️ 图库</span>
+                            <span style="font-size:10px; color:#a1a1a6;">精选照片</span>
+                          </div>
+                          <div class="photo-scene-box" style="border:2px solid #f472b6;">
+                            <div class="person-figure">
+                              🙋‍♂️
+                              <span class="person-tag">主角</span>
+                            </div>
+                            <div class="person-figure">
+                              🚶
+                              <span class="person-tag">路人</span>
+                            </div>
+                          </div>
+                          <div style="font-size:10px; color:#f472b6; text-align:center;">✓ 已选：简洁背景多人照</div>
+                        </div>
+
+                        <!-- Step 3: 点击编辑照片 -->
+                        <div class="iphone-screen-step" data-step="3" data-caption="点击编辑照片">
+                          <div class="photo-scene-box">
+                            <div class="person-figure">
+                              🙋‍♂️
+                              <span class="person-tag">主角</span>
+                            </div>
+                            <div class="person-figure">
+                              🚶
+                              <span class="person-tag">路人</span>
+                            </div>
+                          </div>
+                          <div style="display:flex; justify-content:center; margin-top:6px;">
+                            <span class="vi-action-pill pulse-highlight">🎛️ 点击【编辑】</span>
+                          </div>
+                        </div>
+
+                        <!-- Step 4: 照片下方有 调整、滤镜、裁剪、消除 四个工具，选择消除 -->
+                        <div class="iphone-screen-step" data-step="4" data-caption="照片下方有 调整、滤镜、裁剪、消除 四个工具，选择消除">
+                          <div class="photo-scene-box" style="height:108px;">
+                            <div class="person-figure">
+                              🙋‍♂️
+                              <span class="person-tag">主角</span>
+                            </div>
+                            <div class="person-figure">
+                              🚶
+                              <span class="person-tag">路人</span>
+                            </div>
+                          </div>
+                          <div class="photo-tools-bar">
+                            <span class="photo-tool-tab">调整</span>
+                            <span class="photo-tool-tab">滤镜</span>
+                            <span class="photo-tool-tab">裁剪</span>
+                            <span class="photo-tool-tab active">🪄 消除</span>
+                          </div>
+                        </div>
+
+                        <!-- Step 5: 选择一个人物进行消除 -->
+                        <div class="iphone-screen-step" data-step="5" data-caption="选择一个人物进行消除">
+                          <div class="app-header-bar" style="color:#c084fc;">
+                            <span>🪄 消除</span>
+                            <span style="font-size:10px; color:#30d158;">✓ 已智能填补</span>
+                          </div>
+                          <div class="photo-scene-box">
+                            <div class="person-figure">
+                              🙋‍♂️
+                              <span class="person-tag">主角</span>
+                            </div>
+                            <div class="person-figure erasing">
+                              🚶
+                              <span class="person-tag">消除中</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="iphone-home-bar"></div>
+                      </div>
+                    </div>
+
+                    <!-- 右侧配套引导与大图演示区 -->
+                    <div class="right-companion-stage">
+                      <!-- Step 1 右侧 -->
+                      <div class="companion-step is-active" data-step="1">
+                        <div style="background:rgba(255,255,255,0.92); color:#1d1d1f; padding:20px 22px; border-radius:18px; width:300px; box-shadow:0 14px 28px rgba(0,0,0,0.14);">
+                          <div style="font-size:15px; font-weight:600; margin-bottom:6px;">🌈 1. 打开照片 App</div>
+                          <p style="font-size:12.5px; color:#6e6e73; line-height:1.55;">
+                            在 Demo iPhone 主屏幕上找到并轻点打开系统自带的<strong>“照片”</strong>应用。
+                          </p>
+                        </div>
+                      </div>
+
+                      <!-- Step 2 右侧 -->
+                      <div class="companion-step" data-step="2">
+                        <div style="background:rgba(255,255,255,0.92); color:#1d1d1f; padding:20px 22px; border-radius:18px; width:300px; box-shadow:0 14px 28px rgba(0,0,0,0.14);">
+                          <div style="font-size:15px; font-weight:600; margin-bottom:6px;">🖼️ 2. 选择背景简洁的多人照片</div>
+                          <p style="font-size:12.5px; color:#6e6e73; line-height:1.55;">
+                            挑选一张包含多个主体的照片（<strong>建议背景较为简洁</strong>，如蓝天、海滩或纯色墙面），消除与背景还原效果最清晰。
+                          </p>
+                        </div>
+                      </div>
+
+                      <!-- Step 3 右侧 -->
+                      <div class="companion-step" data-step="3">
+                        <div style="background:rgba(255,255,255,0.92); color:#1d1d1f; padding:20px 22px; border-radius:18px; width:300px; box-shadow:0 14px 28px rgba(0,0,0,0.14);">
+                          <div style="font-size:15px; font-weight:600; margin-bottom:6px;">🎛️ 3. 点击编辑照片</div>
+                          <p style="font-size:12.5px; color:#6e6e73; line-height:1.55;">
+                            点击照片下方的<strong>“编辑”</strong>按钮，进入照片编辑工具栏界面。
+                          </p>
+                        </div>
+                      </div>
+
+                      <!-- Step 4 右侧 -->
+                      <div class="companion-step" data-step="4">
+                        <div style="background:linear-gradient(135deg, #1d1d1f, #2c2c2e); color:#fff; padding:18px 20px; border-radius:18px; width:310px; border:1px solid rgba(236,72,153,0.5); box-shadow:0 16px 32px rgba(0,0,0,0.22);">
+                          <div style="font-size:13px; font-weight:600; color:#f9a8d4; margin-bottom:10px;">🛠️ 底部四大编辑工具</div>
+                          <div class="photo-tools-bar" style="padding:7px 10px; font-size:12px;">
+                            <span class="photo-tool-tab">调整</span>
+                            <span class="photo-tool-tab">滤镜</span>
+                            <span class="photo-tool-tab">裁剪</span>
+                            <span class="photo-tool-tab active" style="padding:4px 12px;">🪄 消除</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Step 5 右侧 -->
+                      <div class="companion-step" data-step="5">
+                        <div style="background:rgba(255,255,255,0.94); padding:16px; border-radius:18px; width:300px; box-shadow:0 16px 32px rgba(0,0,0,0.18);">
+                          <div style="font-size:12px; font-weight:600; color:#1d1d1f; margin-bottom:8px;">✨ 轻点或圈选人物即可智能消除</div>
+                          <div class="photo-scene-box" style="height:140px;">
+                            <div class="person-figure" style="font-size:34px;">
+                              🙋‍♂️
+                              <span class="person-tag">保留主角</span>
+                            </div>
+                            <div class="person-figure erasing" style="font-size:34px;">
+                              🚶
+                              <span class="person-tag">轻点消除</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 底部前进后退控制栏 -->
+                <div class="demo-step-controls">
+                  <button type="button" class="step-nav-btn prev-btn" onclick="changeStep(this, -1)" aria-label="上一步" disabled>
+                    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                  </button>
+                  <span class="step-counter">1 / 5</span>
+                  <button type="button" class="step-nav-btn next-btn" onclick="changeStep(this, 1)" aria-label="下一步">
+                    <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- 5. 智能回复 -->
+      <div class="card-slot">
+        <article class="card-scene" data-total-steps="5" data-current-step="1">
+          <div class="card-flipper">
+            <div class="card-face card-front">
+              <div>
+                <h3>💬 智能回复</h3>
+                <p>自动识别信息与邮件中的上下文问题，快速生成贴合语境的回复选项，点按即可补全发送。</p>
+              </div>
+              <div class="card-footer">
+                <span>📱 iPhone + 邮件</span>
+                <button type="button" class="btn" onclick="openCard(this)">查看演示</button>
+              </div>
+            </div>
+            <div class="card-face card-back">
+              <div class="back-header">
+                <span class="back-title">💬 智能回复</span>
+                <button type="button" class="btn-back" onclick="closeActiveCard()">返回正面</button>
+              </div>
+              <div class="back-blank-area">
+                <!-- 顶部当前步骤说明 -->
+                <div class="step-banner">
+                  <span class="step-badge">步骤 <span class="step-num-text">1</span></span>
+                  <span class="step-desc-text">打开 iPhone 上的邮件 app</span>
+                </div>
+
+                <!-- 自适应缩放视窗 -->
+                <div class="demo-stage-viewport">
+                  <div class="demo-split-layout" data-natural-w="564" data-natural-h="404">
+                    <!-- 左侧常驻 Demo iPhone -->
+                    <div class="fixed-left-iphone">
+                      <div class="iphone-screen-wrapper">
+                        <div class="iphone-status-top">
+                          <span>9:41</span>
+                          <div class="iphone-notch">
+                            <span class="island-dot"></span>
+                            <span class="island-dot"></span>
+                            <span class="island-dot"></span>
+                          </div>
+                          <span>5G</span>
+                        </div>
+
+                        <!-- Step 1: 打开 iPhone 上的邮件 app -->
+                        <div class="iphone-screen-step is-active" data-step="1" data-caption="打开 iPhone 上的邮件 app">
+                          <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;">
+                            <div class="mail-app-icon">
+                              ✉️
+                              <div class="tap-pulse-circle" style="border-color:#38bdf8;"></div>
+                            </div>
+                            <div style="font-size:12px; font-weight:600; color:#38bdf8;">轻点打开“邮件”</div>
+                          </div>
+                        </div>
+
+                        <!-- Step 2: 找到并打开一封询问 “可以到机场接我吗？”的邮件 -->
+                        <div class="iphone-screen-step" data-step="2" data-caption="找到并打开一封询问 “可以到机场接我吗？”的邮件">
+                          <div class="app-header-bar" style="color:#38bdf8;">
+                            <span>📥 收件箱</span>
+                            <span style="font-size:10px; color:#a1a1a6;">3 封</span>
+                          </div>
+                          <div class="mail-list-item selected">
+                            <div style="display:flex; justify-content:space-between; font-weight:600; color:#fff; margin-bottom:2px;">
+                              <span>张明</span>
+                              <span style="font-size:9px; color:#38bdf8;">10:15</span>
+                            </div>
+                            <div style="font-weight:600; color:#e5e5ea;">周五行程确认</div>
+                            <div style="color:#93c5fd;">可以到机场接我吗？航班下午两点…</div>
+                          </div>
+                          <div class="mail-list-item">
+                            <div style="font-weight:600; color:#e5e5ea;">门店运营通知</div>
+                            <div style="color:#8e8e93;">本周五上午举行晨会，请准时参加…</div>
+                          </div>
+                          <div class="mail-list-item">
+                            <div style="font-weight:600; color:#e5e5ea;">Apple 培训中心</div>
+                            <div style="color:#8e8e93;">新版销售楼面演示指南已更新…</div>
+                          </div>
+                        </div>
+
+                        <!-- Step 3: 选择回复邮件 -->
+                        <div class="iphone-screen-step" data-step="3" data-caption="选择回复邮件">
+                          <div class="app-header-bar" style="color:#38bdf8;">
+                            <span>‹ 收件箱</span>
+                            <span style="font-size:10px; color:#a1a1a6;">张明</span>
+                          </div>
+                          <div class="lang-card" style="padding:12px 10px; line-height:1.5;">
+                            <div style="font-weight:600; color:#fff; margin-bottom:4px;">周五行程确认</div>
+                            <div style="color:#d1d1d6;">你好！我这周五下午两点落地浦东机场，请问方便到机场接我吗？</div>
+                          </div>
+                          <div style="display:flex; justify-content:center; margin-top:6px;">
+                            <span class="vi-action-pill pulse-highlight">↩️ 点击【回复】</span>
+                          </div>
+                        </div>
+
+                        <!-- Step 4: 在输入键盘上方就会出现“没问题…”和“很抱歉…”的选择 -->
+                        <div class="iphone-screen-step" data-step="4" data-caption="在输入键盘上方就会出现“没问题…”和“很抱歉…”的选择">
+                          <div class="app-header-bar" style="color:#38bdf8;">
+                            <span>回复：张明</span>
+                            <span style="font-size:10px; color:#a1a1a6;">取消</span>
+                          </div>
+                          <div style="font-size:10px; color:#a1a1a6; padding:6px 8px; background:rgba(255,255,255,0.05); border-radius:8px;">
+                            轻点下方智能回复，快速生成邮件内容…
+                          </div>
+                          <div class="smart-reply-bar">
+                            <span class="smart-reply-chip pulse">✨ 没问题…</span>
+                            <span class="smart-reply-chip">✨ 很抱歉…</span>
+                          </div>
+                          <div class="mini-keyboard">
+                            <div class="kb-row">
+                              <span class="kb-key"></span><span class="kb-key"></span><span class="kb-key"></span><span class="kb-key"></span><span class="kb-key"></span><span class="kb-key"></span><span class="kb-key"></span>
+                            </div>
+                            <div class="kb-row">
+                              <span class="kb-key"></span><span class="kb-key"></span><span class="kb-key"></span><span class="kb-key"></span><span class="kb-key"></span><span class="kb-key"></span>
+                            </div>
+                            <div class="kb-row">
+                              <span class="kb-key"></span><span class="kb-key space"></span><span class="kb-key"></span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- Step 5: 选择任意选项，自动生成回复的邮件 -->
+                        <div class="iphone-screen-step" data-step="5" data-caption="选择任意选项，自动生成回复的邮件">
+                          <div class="app-header-bar" style="color:#38bdf8;">
+                            <span>回复：张明</span>
+                            <span style="font-size:10px; color:#30d158; font-weight:700;">✉️ 发送</span>
+                          </div>
+                          <div style="background:linear-gradient(135deg, rgba(56,189,248,0.22), rgba(192,132,252,0.22)); border:1px solid rgba(192,132,252,0.5); border-radius:14px; padding:11px 10px; font-size:10.5px; line-height:1.55; color:#fff;">
+                            <div style="font-size:10px; color:#e9d5ff; margin-bottom:4px;">✨ 已选择“没问题…”自动生成</div>
+                            <div>张明你好，没问题！我周五下午一点半准时出发去浦东机场接你，落地后电话联系。</div>
+                          </div>
+                          <div style="font-size:10px; color:#30d158; text-align:center;">✓ 回复邮件已自动补全</div>
+                        </div>
+
+                        <div class="iphone-home-bar"></div>
+                      </div>
+                    </div>
+
+                    <!-- 右侧配套引导展示区 -->
+                    <div class="right-companion-stage">
+                      <!-- Step 1 右侧 -->
+                      <div class="companion-step is-active" data-step="1">
+                        <div style="background:rgba(255,255,255,0.92); color:#1d1d1f; padding:20px 22px; border-radius:18px; width:300px; box-shadow:0 14px 28px rgba(0,0,0,0.14);">
+                          <div style="font-size:15px; font-weight:600; margin-bottom:6px;">✉️ 1. 打开邮件 App</div>
+                          <p style="font-size:12.5px; color:#6e6e73; line-height:1.55;">
+                            在 Demo iPhone 主屏幕上找到并轻点打开系统自带的<strong>“邮件”</strong>应用。
+                          </p>
+                        </div>
+                      </div>
+
+                      <!-- Step 2 右侧 -->
+                      <div class="companion-step" data-step="2">
+                        <div style="background:rgba(255,255,255,0.92); color:#1d1d1f; padding:20px 22px; border-radius:18px; width:300px; box-shadow:0 14px 28px rgba(0,0,0,0.14);">
+                          <div style="font-size:15px; font-weight:600; margin-bottom:6px;">📩 2. 打开询问接机的邮件</div>
+                          <p style="font-size:12.5px; color:#6e6e73; line-height:1.55;">
+                            在收件箱中找到并打开预设邮件，内容为询问<strong>“可以到机场接我吗？”</strong>。
+                          </p>
+                        </div>
+                      </div>
+
+                      <!-- Step 3 右侧 -->
+                      <div class="companion-step" data-step="3">
+                        <div style="background:rgba(255,255,255,0.92); color:#1d1d1f; padding:20px 22px; border-radius:18px; width:300px; box-shadow:0 14px 28px rgba(0,0,0,0.14);">
+                          <div style="font-size:15px; font-weight:600; margin-bottom:6px;">↩️ 3. 选择回复邮件</div>
+                          <p style="font-size:12.5px; color:#6e6e73; line-height:1.55;">
+                            点击邮件底部的<strong>“回复”</strong>按钮，进入撰写回复界面。
+                          </p>
+                        </div>
+                      </div>
+
+                      <!-- Step 4 右侧 -->
+                      <div class="companion-step" data-step="4">
+                        <div style="background:linear-gradient(135deg, #1d1d1f, #2c2c2e); color:#fff; padding:18px 20px; border-radius:18px; width:310px; border:1px solid rgba(192,132,252,0.5); box-shadow:0 16px 32px rgba(0,0,0,0.22);">
+                          <div style="font-size:13px; font-weight:600; color:#93c5fd; margin-bottom:10px;">✨ 键盘上方智能回复选项</div>
+                          <div style="display:flex; gap:10px; justify-content:center;">
+                            <span class="smart-reply-chip pulse" style="font-size:12px; padding:6px 14px;">✨ 没问题…</span>
+                            <span class="smart-reply-chip" style="font-size:12px; padding:6px 14px;">✨ 很抱歉…</span>
+                          </div>
+                          <p style="font-size:11.5px; color:#d1d1d6; margin-top:10px; line-height:1.5;">
+                            系统自动识别邮件中的接机请求，在键盘上方直接给出两种语气的回复建议。
+                          </p>
+                        </div>
+                      </div>
+
+                      <!-- Step 5 右侧 -->
+                      <div class="companion-step" data-step="5">
+                        <div class="speech-card" style="width:300px;">
+                          <span class="speech-tag">✉️ 自动生成完整回复邮件</span>
+                          <div style="font-size:12px; line-height:1.6;">
+                            “张明你好，没问题！我周五下午一点半准时出发去浦东机场接你，落地后电话联系。”
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 底部前进后退控制栏 -->
+                <div class="demo-step-controls">
+                  <button type="button" class="step-nav-btn prev-btn" onclick="changeStep(this, -1)" aria-label="上一步" disabled>
+                    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                  </button>
+                  <span class="step-counter">1 / 5</span>
+                  <button type="button" class="step-nav-btn next-btn" onclick="changeStep(this, 1)" aria-label="下一步">
+                    <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- 6. 接入千问 -->
+      <div class="card-slot">
+        <article class="card-scene" data-total-steps="4" data-current-step="1">
+          <div class="card-flipper">
+            <div class="card-face card-front">
+              <div>
+                <h3>🧠 接入千问</h3>
+                <p>演示 Siri 与写作工具在需要更广泛知识或复杂创作时，无缝调用千问能力完成任务。</p>
+              </div>
+              <div class="card-footer">
+                <span>📱 iPhone + 千问</span>
+                <button type="button" class="btn" onclick="openCard(this)">查看演示</button>
+              </div>
+            </div>
+            <div class="card-face card-back">
+              <div class="back-header">
+                <span class="back-title">🧠 接入千问</span>
+                <button type="button" class="btn-back" onclick="closeActiveCard()">返回正面</button>
+              </div>
+              <div class="back-blank-area">
+                <!-- 顶部当前步骤说明 -->
+                <div class="step-banner">
+                  <span class="step-badge">步骤 <span class="step-num-text">1</span></span>
+                  <span class="step-desc-text">长按电源键呼出 Siri</span>
+                </div>
+
+                <!-- 自适应缩放视窗 -->
+                <div class="demo-stage-viewport">
+                  <div class="demo-split-layout" data-natural-w="564" data-natural-h="404">
+                    <!-- 左侧常驻 Demo iPhone（带右侧边框电源键高亮动效） -->
+                    <div class="fixed-left-iphone">
+                      <div class="power-side-btn-highlight"></div>
+                      <div class="power-side-pulse"></div>
+                      <div class="iphone-screen-wrapper">
+                        <div class="iphone-status-top">
+                          <span>9:41</span>
+                          <div class="iphone-notch">
+                            <span class="island-dot"></span>
+                            <span class="island-dot"></span>
+                            <span class="island-dot"></span>
+                          </div>
+                          <span>5G</span>
+                        </div>
+
+                        <!-- Step 1: 长按电源键呼出 Siri -->
+                        <div class="iphone-screen-step is-active" data-step="1" data-caption="长按电源键呼出 Siri">
+                          <div class="siri-edge-frame" style="text-align:center;">
+                            <div class="siri-orb-glow" style="margin-bottom:10px;"></div>
+                            <div style="font-size:12px; font-weight:700; color:#fff;">Siri 已唤醒</div>
+                            <div style="font-size:10px; color:#d1d1d6; margin-top:4px;">长按机身右侧【电源键】呼出</div>
+                          </div>
+                        </div>
+
+                        <!-- Step 2: 询问 Siri 一个复杂的问题，如“帮我安排一个半天的陆家嘴游玩行程” -->
+                        <div class="iphone-screen-step" data-step="2" data-caption="询问 Siri 一个复杂的问题，如“帮我安排一个半天的陆家嘴游玩行程”">
+                          <div class="siri-edge-frame">
+                            <div style="font-size:10px; color:#c084fc; font-weight:600; margin-bottom:6px;">🎙️ Siri 正在聆听…</div>
+                            <div style="font-size:11.5px; font-weight:600; color:#fff; line-height:1.45;">
+                              “帮我安排一个半天的陆家嘴游玩行程”
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- Step 3: 出现选项“使用千问”并选择 -->
+                        <div class="iphone-screen-step" data-step="3" data-caption="出现选项“使用千问”并选择">
+                          <div class="lang-card" style="padding:10px;">
+                            <div style="font-size:10px; color:#a1a1a6; margin-bottom:4px;">Siri 提示</div>
+                            <div style="font-size:11px; color:#fff; line-height:1.45;">
+                              这个问题需要更丰富的行程规划能力，是否使用千问为您解答？
+                            </div>
+                          </div>
+                          <div style="display:flex; justify-content:center; margin-top:4px;">
+                            <span class="vi-action-pill pulse-highlight">🧠 点击【使用千问】</span>
+                          </div>
+                        </div>
+
+                        <!-- Step 4: 屏幕上立马生成出相应答案 -->
+                        <div class="iphone-screen-step" data-step="4" data-caption="屏幕上立马生成出相应答案">
+                          <div class="app-header-bar" style="color:#c084fc;">
+                            <span>🧠 千问已生成</span>
+                            <span style="font-size:10px; color:#30d158;">✓ 秒级响应</span>
+                          </div>
+                          <div class="qwen-itinerary-list">
+                            <div class="qwen-itinerary-item">
+                              <strong>14:00 陆家嘴天桥</strong><br>打卡东方明珠与三件套合影
+                            </div>
+                            <div class="qwen-itinerary-item">
+                              <strong>15:30 上海中心大厦</strong><br>登顶 118 层俯瞰黄浦江全景
+                            </div>
+                            <div class="qwen-itinerary-item">
+                              <strong>17:00 滨江大道</strong><br>沿江漫步欣赏外滩日落与夜景
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="iphone-home-bar"></div>
+                      </div>
+                    </div>
+
+                    <!-- 右侧配套引导与结果展示区 -->
+                    <div class="right-companion-stage">
+                      <!-- Step 1 右侧 -->
+                      <div class="companion-step is-active" data-step="1">
+                        <div style="background:rgba(255,255,255,0.92); color:#1d1d1f; padding:20px 22px; border-radius:18px; width:300px; box-shadow:0 14px 28px rgba(0,0,0,0.14);">
+                          <div style="font-size:15px; font-weight:600; margin-bottom:6px;">🔘 1. 长按电源键呼出 Siri</div>
+                          <p style="font-size:12.5px; color:#6e6e73; line-height:1.55;">
+                            长按 iPhone 右侧边框的<strong>电源键</strong>（如左图紫光闪烁处），即可呼出带有全新发光动效的 Siri。
+                          </p>
+                        </div>
+                      </div>
+
+                      <!-- Step 2 右侧 -->
+                      <div class="companion-step" data-step="2">
+                        <div class="soundwave-bridge">
+                          <span class="wave-stick"></span>
+                          <span class="wave-stick"></span>
+                          <span class="wave-stick"></span>
+                          <span class="wave-stick"></span>
+                        </div>
+                        <div class="speech-card">
+                          <span class="speech-tag">🎙️ 向 Siri 提出复杂问题</span>
+                          “帮我安排一个半天的陆家嘴游玩行程”
+                        </div>
+                      </div>
+
+                      <!-- Step 3 右侧 -->
+                      <div class="companion-step" data-step="3">
+                        <div style="background:rgba(255,255,255,0.92); color:#1d1d1f; padding:20px 22px; border-radius:18px; width:300px; box-shadow:0 14px 28px rgba(0,0,0,0.14);">
+                          <div style="font-size:15px; font-weight:600; margin-bottom:6px;">🧠 3. 出现选项“使用千问”并选择</div>
+                          <p style="font-size:12.5px; color:#6e6e73; line-height:1.55;">
+                            当遇到行程规划等复杂问题时，屏幕会弹出<strong>“使用千问”</strong>选项，轻点确认即可无缝调用千问能力。
+                          </p>
+                        </div>
+                      </div>
+
+                      <!-- Step 4 右侧 -->
+                      <div class="companion-step" data-step="4">
+                        <div class="speech-card" style="width:300px;">
+                          <span class="speech-tag">🧠 千问生成的陆家嘴半日游行程</span>
+                          <div style="font-size:12px; line-height:1.65;">
+                            • <strong>14:00 陆家嘴天桥</strong>：东方明珠与三件套经典机位打卡<br>
+                            • <strong>15:30 上海中心大厦</strong>：118 层观光厅俯瞰浦江全景<br>
+                            • <strong>17:00 滨江大道</strong>：沿江散步赏外滩日落与璀璨夜景
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 底部前进后退控制栏 -->
+                <div class="demo-step-controls">
+                  <button type="button" class="step-nav-btn prev-btn" onclick="changeStep(this, -1)" aria-label="上一步" disabled>
+                    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                  </button>
+                  <span class="step-counter">1 / 4</span>
+                  <button type="button" class="step-nav-btn next-btn" onclick="changeStep(this, 1)" aria-label="下一步">
+                    <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let activeScene = null;
+    let activeSlot = null;
+    let isAnimating = false;
+
+    const TRANSITION_SPEC = [
+      'top 0.68s cubic-bezier(0.22, 1, 0.36, 1)',
+      'left 0.68s cubic-bezier(0.22, 1, 0.36, 1)',
+      'width 0.68s cubic-bezier(0.22, 1, 0.36, 1)',
+      'height 0.68s cubic-bezier(0.22, 1, 0.36, 1)'
+    ].join(', ');
+
+    function getViewportSize() {
+      const vw = Math.min(
+        document.documentElement.clientWidth || window.innerWidth,
+        window.innerWidth || document.documentElement.clientWidth
+      );
+      const vh = window.visualViewport
+        ? Math.min(window.visualViewport.height, window.innerHeight || window.visualViewport.height)
+        : (document.documentElement.clientHeight || window.innerHeight);
+      return { vw, vh };
+    }
+
+    function getTargetBounds() {
+      const { vw, vh } = getViewportSize();
+      const isMobile = vw <= 640;
+      const width = isMobile
+        ? Math.round(vw - 20)
+        : Math.min(960, Math.round(vw * 0.9));
+      const height = isMobile
+        ? Math.round(vh - 28)
+        : Math.min(780, Math.round(vh * 0.9));
+      const left = Math.round((vw - width) / 2);
+      const top = Math.round((vh - height) / 2);
+      return { top, left, width, height };
+    }
+
+    // 动态等比缩放演示舞台，保证在任何屏幕（包括 iPhone 屏幕或窄分屏）下绝不溢出画面
+    function fitStageToViewport(scene) {
+      if (!scene) return;
+      const viewport = scene.querySelector('.demo-stage-viewport');
+      const layout = scene.querySelector('.demo-split-layout');
+      if (!viewport || !layout) return;
+
+      const naturalW = parseFloat(layout.dataset.naturalW || '564');
+      const naturalH = parseFloat(layout.dataset.naturalH || '404');
+      const availW = Math.max(100, viewport.clientWidth - 12);
+      const availH = Math.max(100, viewport.clientHeight - 8);
+
+      const scale = Math.min(1.05, availW / naturalW, availH / naturalH);
+      layout.style.transform = `scale(${scale.toFixed(4)})`;
+    }
+
+    // 使用 ResizeObserver 实时监听舞台容器尺寸变化（含翻转放大动画过程中每一帧）
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver((entries) => {
+        entries.forEach(entry => {
+          const scene = entry.target.closest('.card-scene');
+          if (scene) fitStageToViewport(scene);
+        });
+      });
+      document.querySelectorAll('.demo-stage-viewport').forEach(vp => ro.observe(vp));
+    }
+
+    function openCard(button) {
+      if (isAnimating || activeScene) return;
+      const scene = button.closest('.card-scene');
+      const slot = scene.closest('.card-slot');
+      const front = scene.querySelector('.card-front');
+      const back = scene.querySelector('.card-back');
+      const rect = slot.getBoundingClientRect();
+
+      activeScene = scene;
+      activeSlot = slot;
+      isAnimating = true;
+
+      if (scene.dataset.totalSteps) {
+        setStep(scene, 1);
+      }
+
+      // 1. 锁定在当前网格位置
+      scene.style.transition = 'none';
+      scene.style.position = 'fixed';
+      scene.style.top = rect.top + 'px';
+      scene.style.left = rect.left + 'px';
+      scene.style.width = rect.width + 'px';
+      scene.style.height = rect.height + 'px';
+      scene.style.zIndex = '1000';
+
+      void scene.offsetWidth;
+
+      // 2. 向屏幕中心移动放大，同时正面翻转 0deg -> 90deg
+      const target = getTargetBounds();
+      scene.style.transition = TRANSITION_SPEC;
+      scene.style.top = target.top + 'px';
+      scene.style.left = target.left + 'px';
+      scene.style.width = target.width + 'px';
+      scene.style.height = target.height + 'px';
+
+      front.style.transition = 'transform 0.24s ease-in';
+      front.style.transform = 'perspective(1200px) rotateY(90deg)';
+
+      document.getElementById('backdrop').classList.add('is-active');
+
+      // 3. 到达 90deg 侧面时切换为背面，并从 -90deg 翻转至 0deg
+      setTimeout(() => {
+        front.style.display = 'none';
+        front.style.transform = '';
+        front.style.transition = '';
+
+        scene.classList.add('is-flipped');
+        back.style.display = 'flex';
+        back.style.transition = 'none';
+        back.style.transform = 'perspective(1200px) rotateY(-90deg)';
+        fitStageToViewport(scene);
+
+        void back.offsetWidth;
+        back.style.transition = 'transform 0.28s ease-out';
+        back.style.transform = 'perspective(1200px) rotateY(0deg)';
+
+        setTimeout(() => {
+          back.style.transform = '';
+          back.style.transition = '';
+          fitStageToViewport(scene);
+          isAnimating = false;
+        }, 300);
+      }, 240);
+    }
+
+    function closeActiveCard() {
+      if (isAnimating || !activeScene || !activeSlot) return;
+      isAnimating = true;
+
+      const scene = activeScene;
+      const slot = activeSlot;
+      const front = scene.querySelector('.card-front');
+      const back = scene.querySelector('.card-back');
+      const rect = slot.getBoundingClientRect();
+
+      // 1. 背面翻转 0deg -> -90deg，同时卡片缩回原网格位置
+      scene.style.transition = TRANSITION_SPEC;
+      scene.style.top = rect.top + 'px';
+      scene.style.left = rect.left + 'px';
+      scene.style.width = rect.width + 'px';
+      scene.style.height = rect.height + 'px';
+
+      back.style.transition = 'transform 0.24s ease-in';
+      back.style.transform = 'perspective(1200px) rotateY(-90deg)';
+
+      document.getElementById('backdrop').classList.remove('is-active');
+
+      // 2. 到达 -90deg 侧面时切换回正面，从 90deg 翻转至 0deg
+      setTimeout(() => {
+        back.style.display = 'none';
+        back.style.transform = '';
+        back.style.transition = '';
+
+        scene.classList.remove('is-flipped');
+        front.style.display = 'flex';
+        front.style.transition = 'none';
+        front.style.transform = 'perspective(1200px) rotateY(90deg)';
+
+        void front.offsetWidth;
+        front.style.transition = 'transform 0.28s ease-out';
+        front.style.transform = 'perspective(1200px) rotateY(0deg)';
+
+        setTimeout(() => {
+          front.style.transform = '';
+          front.style.transition = '';
+          scene.style.transition = '';
+          scene.style.position = '';
+          scene.style.top = '';
+          scene.style.left = '';
+          scene.style.width = '';
+          scene.style.height = '';
+          scene.style.zIndex = '';
+          activeScene = null;
+          activeSlot = null;
+          isAnimating = false;
+        }, 300);
+      }, 240);
+    }
+
+    function changeStep(btn, delta) {
+      const scene = btn.closest('.card-scene');
+      if (!scene || !scene.dataset.totalSteps) return;
+      const total = parseInt(scene.dataset.totalSteps, 10);
+      const current = parseInt(scene.dataset.currentStep || '1', 10);
+      const next = Math.min(total, Math.max(1, current + delta));
+      if (next !== current) {
+        setStep(scene, next);
+      }
+    }
+
+    function setStep(scene, stepNumber) {
+      const total = parseInt(scene.dataset.totalSteps, 10);
+      scene.dataset.currentStep = String(stepNumber);
+
+      // 更新左侧常驻 iPhone 屏幕内的画面
+      const screenSteps = scene.querySelectorAll('.iphone-screen-step');
+      let activeCaption = '';
+      screenSteps.forEach(stepEl => {
+        const isMatch = parseInt(stepEl.dataset.step, 10) === stepNumber;
+        stepEl.classList.toggle('is-active', isMatch);
+        if (isMatch) {
+          activeCaption = stepEl.dataset.caption || '';
+          stepEl.style.animation = 'none';
+          void stepEl.offsetWidth;
+          stepEl.style.animation = '';
+        }
+      });
+
+      // 更新右侧配套展示区的画面
+      const companionSteps = scene.querySelectorAll('.companion-step');
+      companionSteps.forEach(compEl => {
+        const isMatch = parseInt(compEl.dataset.step, 10) === stepNumber;
+        compEl.classList.toggle('is-active', isMatch);
+        if (isMatch) {
+          compEl.style.animation = 'none';
+          void compEl.offsetWidth;
+          compEl.style.animation = '';
+        }
+      });
+
+      const numEl = scene.querySelector('.step-num-text');
+      const descEl = scene.querySelector('.step-desc-text');
+      const counterEl = scene.querySelector('.step-counter');
+      const prevBtn = scene.querySelector('.prev-btn');
+      const nextBtn = scene.querySelector('.next-btn');
+
+      if (numEl) numEl.textContent = String(stepNumber);
+      if (descEl) descEl.textContent = activeCaption;
+      if (counterEl) counterEl.textContent = `${stepNumber} / ${total}`;
+      if (prevBtn) prevBtn.disabled = stepNumber <= 1;
+      if (nextBtn) nextBtn.disabled = stepNumber >= total;
+
+      fitStageToViewport(scene);
+    }
+
+    // 窗口大小改变或手机旋转时保持放大卡片居中并重新自适应缩放
+    window.addEventListener('resize', () => {
+      if (activeScene && !isAnimating) {
+        const target = getTargetBounds();
+        activeScene.style.transition = 'none';
+        activeScene.style.top = target.top + 'px';
+        activeScene.style.left = target.left + 'px';
+        activeScene.style.width = target.width + 'px';
+        activeScene.style.height = target.height + 'px';
+        fitStageToViewport(activeScene);
+      }
+    });
+
+    // 支持键盘 Esc 关闭、左右方向键切换步骤
+    window.addEventListener('keydown', (e) => {
+      if (!activeScene) return;
+      if (e.key === 'Escape') {
+        closeActiveCard();
+      } else if (e.key === 'ArrowRight' && activeScene.dataset.totalSteps) {
+        const nextBtn = activeScene.querySelector('.next-btn');
+        if (nextBtn) changeStep(nextBtn, 1);
+      } else if (e.key === 'ArrowLeft' && activeScene.dataset.totalSteps) {
+        const prevBtn = activeScene.querySelector('.prev-btn');
+        if (prevBtn) changeStep(prevBtn, -1);
+      }
+    });
+  </script>
+</body>
+</html>
